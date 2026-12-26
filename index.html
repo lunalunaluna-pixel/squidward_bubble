@@ -1461,7 +1461,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
 
     function resetPose() {
       var stage = getEl("squidStage");
-      if (stage) {stage.className = "";stage.style.removeProperty("--dash47-x");delete stage.dataset.dash47Step;}
+      if (stage) {stage.className = "";stage.style.removeProperty("--dash47-x");delete stage.dataset.dash47Step;delete stage.dataset.out10;}
       showMorphLayer(null);
       var leftLeg = getEl("leftLeg");
       var rightLeg = getEl("rightLeg");
@@ -1499,6 +1499,10 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
         stage.style.setProperty("--dash47-duration",n===half?"60ms":"115ms");
         stage.style.setProperty("--dash47-x",x+"px");
         stage.dataset.dash47Step=n;
+        stage.dataset.out10=outbound?'1':'0';
+        const wake=stage.querySelector('.wake10');
+        wake.getAnimations().forEach(a=>a.cancel());
+        wake.animate([{opacity:0},{opacity:1,offset:.2},{opacity:0}],{duration:310});
         return;
       }
       resetPose();
@@ -1614,8 +1618,9 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
           bubble.style.opacity = "0";
           bubble.style.transform = "scale(0.1)";
         }
-        resetPose();
+        if(roundIndex!==3)resetPose();
         renderSequence();
+        miss10();
       } else {
         if (seqBox) seqBox.classList.add("hidden");
         if (mashBox) mashBox.classList.remove("hidden");
@@ -1688,7 +1693,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
       }
       schedule(function () {
         resetPose();
-        setFace("blow");
+        setFace("airborne");
         if (stage) stage.classList.add("pose-win-float");
         if (bubble) {bubble.classList.add("bubble-float-away");celebrate6(bubble)}
       }, 300);
@@ -1724,7 +1729,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
             if (wOv) wOv.classList.remove("hidden");
           }, 1100);
         }, 700);
-      }, 900);
+      }, 2300);
     }
 
     function failGame() {
@@ -1750,7 +1755,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
       var round = ROUNDS[roundIndex];
 
       if (round.type === "mash") {
-        if (keyCode !== (round.keys[mashCount]||"Space")) {misses++;combo=0;roundEndMs-=300;showJudge("MISS","#ffb8b3");return;}
+        if (keyCode !== (round.keys[mashCount]||"Space")) {misses++;combo=0;roundEndMs-=300;showJudge("MISS","#ffb8b3");miss10();return;}
         mashCount++;
         combo++;maxCombo=Math.max(maxCombo,combo);score += 60+Math.min(20,combo*2);
         var ratio = Math.min(1, mashCount / round.target);
@@ -1761,13 +1766,13 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
         if (mBar) mBar.style.width = (ratio * 100) + "%";
         if (bubble) {
           bubble.style.opacity = "1";
-          bubble.style.transform = "scale(" + (0.2 + ratio * 1.4) + ")";
+          bubble.style.transform = "scale(" + (0.2 + Math.sqrt(ratio) * 1.4) + ")";
           bubble.classList.remove("bubble-shake");
           void bubble.offsetWidth;
           bubble.classList.add("bubble-shake");
         }
         playTone(260 + ratio * 420, 380 + ratio * 420, 0.08, "sine", 0.16);
-        triggerPose(7, mashCount);mash46();
+        triggerPose(7, mashCount);mash46();flow10(mashCount,round.target);
         updateHud();
         if (mashCount >= round.target) {
           roundBonus();winGame();
@@ -1782,6 +1787,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
         showJudge("GREAT!", "#fde047");
         triggerPose(roundIndex, step46(roundIndex,keyIndex));
         keyIndex++;
+        flow10(keyIndex,round.keys.length);
         renderSequence();
         updateHud();
 
@@ -1801,10 +1807,11 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
         roundEndMs -= 500;
         playTone(200, 95, 0.2, "sawtooth", 0.18);
         showJudge("MISS!", "#fb7185");
-        resetPose();
+        if(roundIndex!==3)resetPose();
         renderSequence();
+        miss10();
         var area = getEl("gameArea");
-        if (area) {
+        if (area && roundIndex!==3) {
           area.classList.remove("shake-error");
           void area.offsetWidth;
           area.classList.add("shake-error");
@@ -1920,7 +1927,7 @@ let poses={
 morphArcLayer:tube('M51 110 C74 3 218 54 210 153 Q208 186 166 208',18)+shirt('M51 110 Q33 196 141 164 L169 137')+tube('M166 139 L138 111 M159 144 Q133 171 80 166',9)+foot(165,211)+foot(185,211)+head(122,108,'mad',1,-16,.22),
 morphWaveLayer:tube('M182 79 C216 121 36 81 36 134 S214 128 203 172 Q200 193 124 198 L120 215',17)+tube('M152 73 L190 44 M155 74 L205 66',8)+wand(205,66)+shirt('M110 70 Q167 63 186 83',21)+foot(110,216)+foot(132,216)+head(94,58,'mad',1,9,.216,.157),
 morphArchLayer:tube('M82 103 L48 76 L34 93 M145 118 L192 96 M88 181 V213 M132 182 V213',10)+wand(191,96)+shirt('M47 173 L112 69 L167 176',26)+tube('M47 176 Q42 190 58 189 L172 189',18)+foot(80,214)+foot(140,214)+head(174,172,'gasp',-1,-32,.215),
-morphDonutLayer:tube('M97 88 L32 61 M124 85 L191 54 M95 153 L46 207 M127 155 L188 207',10)+wand(189,54)+foot(40,206)+foot(195,206)+tube('M100 106 C10 61 21 180 91 146',27)+shirt('M64 101 L150 127',34)+'<ellipse cx="108" cy="123" rx="43" ry="62" fill="url(#mat7fb3a8)"/>'+shirt('M132 115 L154 132',21)+head(169,125,'grin',-1,8,.21),
+morphDonutLayer:tube('M97 88 L32 61 M124 85 L191 54 M95 153 L46 215 M127 155 L188 215',10)+wand(189,54)+foot(40,215)+foot(195,215)+tube('M100 106 C10 61 21 180 91 146',27)+shirt('M64 101 L150 127',34)+'<ellipse cx="108" cy="123" rx="43" ry="62" fill="url(#mat7fb3a8)"/>'+shirt('M132 115 L154 132',21)+head(169,125,'grin',-1,8,.21),
 morphMeltLayer:tube('M21 180 V209 L216 209 V183 M32 210 H201',10)+shirt('M54 202 Q120 216 187 202',21)+foot(30,215)+foot(209,215)+head(120,188,'flat',1,0,.324,.119),
 poseLungeLayer:tube('M121 158 L68 164 L78 211 M121 158 Q141 189 179 182 L187 212 M120 115 L39 116 L44 135 M120 115 Q201 101 190 141',10)+foot(68,214)+foot(176,214)+wand(189,141)+shirt('M121 114 Q134 140 119 157',24)+tube('M123 111 L104 85',9)+head(95,65,'grin',1,-8)
 };
@@ -1928,6 +1935,13 @@ for(let [id,html] of Object.entries(poses))$(id).innerHTML=html;
 const skin=(x,y,a,b)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="url(#mat7fb3a8)"/>',toe=(x,y,d)=>tube('M'+x+' '+(y-7)+' q'+d*3+' 13 '+d*19+' 4 l'+d*3+' -6',12)+skin(x+d*21,y-7,7,9)+'<ellipse cx="'+(x+d*23)+'" cy="'+(y-6)+'" rx="4" ry="6" fill="#796cb0"/>',grip=(x,y)=>wand(x,y)+skin(x,y,7,7);
 const coat=(x,y,u,v)=>shirt('M'+x+' '+y+' Q'+((x+u)/2+4)+' '+((y+v)/2)+' '+u+' '+v,26)+'<path d="M'+(x-10)+' '+(y-7)+'l10 5 9 -6 -4 13 -6 -5 -6 6Z" fill="#8d4e23"/>';
 const stance=tube('M112 151 Q121 180 108 211 M124 151 Q137 185 132 211',10)+toe(108,218,-1)+toe(132,218,1)+skin(118,149,16,13);
+// Five input beats, with follow-throughs for the faster changes of shape
+const fold9=tube('M62 211L55 70Q63 45 87 62L104 93M75 211L74 77Q82 61 98 79L111 96M139 196L120 128M148 190L163 118',10)+toe(62,218,-1)+toe(75,218,1)+skin(103,93,14,12)+shirt('M104 97Q96 164 130 195',22)+tube('M131 194L166 154')+grip(163,118)+head(171,145,'gasp',-1,30,.22);
+const invert9=tube('M138 136Q142 75 61 53M147 137Q154 70 78 39M145 183L105 213M150 181L186 212',10)+toe(61,60,-1)+toe(78,46,-1)+skin(142,130,16,12)+shirt('M142 141L146 183')+head(146,191,'gasp',1,180,.19);
+const split9=tube('M120 205H27L31 177M120 205H211L205 177M120 151H46L41 136M120 151H197L201 132M120 150V120',11)+grip(201,132)+skin(120,203,16,12)+coat(120,149,120,190)+head(120,108,'gasp',-1,0,.23);
+const ring9=tube('M57 166C-12 5 242 12 210 164Q205 207 164 213M57 166Q91 216 152 210',13)+toe(164,220,-1)+shirt('M54 156Q65 209 146 164',19)+tube('M146 163L141 138M141 166L102 173L93 133M143 166L180 185')+grip(93,133)+head(134,126,'mad',1,-20,.21);
+const beats9=[[fold9,invert9],[split9,ring9],[poses.morphArcLayer,poses.morphWaveLayer],[poses.morphArchLayer,poses.morphDonutLayer],[poses.morphMeltLayer]];
+Object.keys(poses).slice(0,5).forEach((id,i)=>$(id).innerHTML=beats9[i].map((art,j)=>'<g class="beat9 b'+j+'">'+art+'</g>').join(''));
 for(let sign of [-1,1]){
 const key=sign===1?'right':'left';
 $('pose-r3-'+key).innerHTML=stance+tube('M124 118 Q139 144 162 136',9)+coat(119,113,117,142)+shirt('M112 114 L113 126',14)+tube('M113 130 Q114 154 128 146 T154 141',10)+grip(161,137)+'<g class="swivel">'+tube('M119 114 Q121 90 '+(123+sign*8)+' 67',9)+head(123+sign*8,60,'mad',-sign,sign*7,.225)+'</g>';
@@ -1940,7 +1954,7 @@ $('poseSpinBlurLayer').innerHTML=stance+coat(120,110,119,142)+tube('M120 110 V70
 let swingFrame=0,phase=0;
 for(const id of ['Left','Front','Right']){
  const layer=$('posePelvis'+id+'Layer');
- layer.innerHTML='<g class="swing51">'+toe(106,218,-1)+toe(134,218,1)+'<path class="rear6" stroke="none" stroke-width="0" fill="none" stroke-linecap="round"/><path class="waist51" fill="url(#mat7fb3a8)" stroke="#528e83" stroke-width="1.3"/><path class="shirt51" fill="url(#cloth45)" stroke="#834823" stroke-width="1.3"/><path class="neck6" stroke="#83bdb0" stroke-width="9"/><g class="upper6"><path d="M106 105Q116 97 131 102L135 111L131 116Q121 110 109 116Z" fill="url(#cloth45)"/><path d="M111 98L120 103 130 98 127 109 120 106 114 110Z" fill="#8d4c25"/>'+shirt('M112 108L106 119M128 108L134 119',12)+tube('M106 119Q86 138 116 130L131 127 M134 119Q147 132 121 133L109 132',8)+skin(110,132,7,5)+head(120,62,'mad',-1,-4,.219)+'</g></g>';
+ layer.innerHTML='<g class="swing51"><g class="feet9">'+toe(103,218,-1)+toe(137,218,1)+'</g><g class="arms9">'+tube("M0 2L-23 22L32 18M0 2L45 14",9)+'</g><path class="rear6" stroke="none" stroke-width="0" fill="none" stroke-linecap="round"/><path class="waist51" fill="url(#mat7fb3a8)" stroke="#528e83" stroke-width="1.3"/><path class="shirt51" fill="url(#cloth45)" stroke="#834823" stroke-width="1.3"/><path class="neck6" stroke="#83bdb0" stroke-width="9"/><g class="upper6"><path d="M106 105Q116 97 131 102L135 111L131 116Q121 110 109 116Z" fill="url(#cloth45)"/><path d="M111 98L120 103 130 98 127 109 120 106 114 110Z" fill="#8d4c25"/>'+'<g class="elbow9">'+shirt('M114 108L106 116',11)+tube('M106 116L96 129Q113 129 138 124Q153 123 143 132L129 134',8)+'</g>'+head(120,62,'mad',-1,-4,.219)+'</g></g>';
 }
 window.resetOrbit6=()=>{phase=0;cancelAnimationFrame(swingFrame)};function orbit6(layer,n){
  cancelAnimationFrame(swingFrame);
@@ -1948,15 +1962,22 @@ window.resetOrbit6=()=>{phase=0;cancelAnimationFrame(swingFrame)};function orbit
  const [body,top,neck,upper]=['.waist51','.shirt51','.neck6','.upper6'].map(k=>group.querySelector(k));
  function render(){
  if(layer.style.display!=='block')return;
- const u=Math.min(1,(gameNow()-start)/245),t=u*u*(3-2*u);
+ const u=Math.min(1,(gameNow()-start)/82),t=u*u*(3-2*u);
  phase=from+(target-from)*t;
  const p=phase,k=Math.abs(p),h=120-13*p;
  // Interpolate a relaxed front silhouette and a long side sweep.
- const morph=(a,b)=>{let i=0;return a.replace(/\d+/g,v=>{let n=+v+(b[i]-v)*k;return i++%2===0&&p<0?240-n:n})};
- const seam=morph('M91 144 C107 149 133 149 149 144',[137,151,155,135,202,126,224,140]);
- top.setAttribute('d',seam+morph(' C147 124 138 107 129 102 Q120 98 111 102 C102 107 93 124 91 144Z',[204,114,139,101,116,102,107,99,98,103,118,112,134,133,137,151]));
- group.querySelector('.rear6').setAttribute('d',morph('M134 163 Q130 191 134 211',[180,172,154,192,134,211]));
- body.setAttribute('d',seam+morph(' C158 160 151 173 136 179 C132 181 137 200 140 211 Q135 222 129 211 Q123 191 120 181 Q116 190 112 211 Q106 222 101 211 C104 197 109 183 104 179 C91 173 82 160 91 144Z',[250,160,237,194,184,190,163,188,151,208,140,211,135,222,129,211,150,197,166,186,140,193,112,211,106,222,101,211,120,199,136,191,137,170,138,164,138,156,137,151]));
+ const morph=(a,b)=>{let i=0;return a.replace(/-?\d+/g,v=>{let n=+v+(b[i]-v)*k;return i++%2===0&&p<0?240-n:n})};
+ const seam=morph('M-13 162 C20 108 220 108 253 162',[157,151,183,130,229,126,249,143]);
+ top.setAttribute('d',seam+morph(' C224 125 158 100 120 100 Q46 103 -13 162Z',[218,120,155,101,106,100,150,117,157,151]));
+ const legs=group.querySelector('.rear6');
+ legs.setAttribute('stroke','#85bfb4');legs.setAttribute('stroke-width',8);
+ legs.setAttribute('d',morph('M106 212 Q113 207 116 190 M134 212 Q127 207 124 190',[78,212,166,192,169,161,112,212,153,184,202,181]));
+ group.querySelector('.feet9').setAttribute('transform','translate('+(-25*p)+' 0)');
+ body.setAttribute('d',seam+morph(' C266 204 190 225 120 225 C50 225 -26 204 -13 162Z',[282,187,225,207,173,185,157,181,158,166,157,151]));
+ group.querySelector('.arms9').setAttribute('transform','translate('+h+' 106) scale('+(p<0?-1:1)+' 1)');
+  const arm=group.querySelector('.elbow9');
+ arm.style.opacity=Math.min(1,k*2);
+ arm.setAttribute('transform','translate(120 0) scale('+(p<0?-1:1)+' 1) translate(-120 0)');
  neck.setAttribute('d','M'+h+' 105L'+h+' 81');
  upper.setAttribute('transform','translate('+(h-120)+' '+(-3*Math.sin(Math.PI*u))+') rotate('+(-p*5)+' 120 105)');
  if(u<1)swingFrame=requestAnimationFrame(render);
@@ -1966,15 +1987,10 @@ svg.querySelector('defs').insertAdjacentHTML('beforeend','<clipPath id="brow45">
 const cloth=d=>'<path d="'+d+'" fill="url(#cloth45)" stroke="#84471e" stroke-width="1.1"/>',collar=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M-10 -6L0 1 9 -7 7 6 0 3 -6 9Z" fill="#9b5323" stroke="#713e20" stroke-width="1"/></g>';
 $('poseLungeLayer').innerHTML=tube('M119 156 Q92 154 67 164 Q62 171 77 211 M124 157 Q144 188 177 182 Q183 187 187 212 M115 115 Q72 113 42 116 L46 132 M128 114 Q196 103 190 141',10)+toe(77,217,-1)+toe(187,218,-1)+grip(190,141)+skin(120,154,17,12)+tube('M122 112 L101 78',10)+cloth('M96 108Q120 105 144 108L144 120 133 121Q142 139 130 153Q117 147 105 147Q118 134 109 121L96 121Z')+collar(120,109)+head(95,62,'grin',1,-8);
 function exhale(){
-const f=Math.min(1,mashCount/ROUNDS[7].target),hard=f>.31,lip=4+f*9;
+const f=Math.min(1,mashCount/ROUNDS[7].target),hard=f>.14,lip=4+f*9;
 const lidSkin='url(#mat7fb3a8)';
-const eye51=hard?
-'<g class="lid51" stroke="#376960" stroke-width="1.45" stroke-linejoin="round"><path d="M125 52 C126 41 137 42 142 48 Q145 56 140 64 Q130 61 125 52Z" fill="'+lidSkin+'"/><path d="M142 49 Q149 41 157 45 Q163 49 160 58 Q156 64 149 63 Q144 59 142 49Z" fill="'+lidSkin+'"/><path d="M125 51 Q134 49 142 60 M144 58 Q152 58 160 52" fill="none" stroke="#305f57" stroke-width="2.35" stroke-linecap="round"/><path d="M127 45Q134 42 140 49 M145 47 Q151 43 156 46" fill="none" stroke="#d0f2e7" opacity=".6"/></g>':
-[136,152].map((x,i)=>{
- const ry=i?11.5:13,rx=i?8.8:9.8,y=54.5,drop=1+f*18;
- return `<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${ry}" fill="#fff1cc" stroke="#446e65" stroke-width="1.5"/><rect x="1" y="-4" width="4" height="11" rx="2" fill="#722d25"/><path d="M${-rx} 0 A${rx} ${ry} 0 0 1 ${rx} 0 Q0 ${drop*1.65} ${-rx} 0Z" fill="url(#mat7fb3a8)" stroke="#406f65" stroke-width="1.45" stroke-linejoin="round"/><path d="M-5 -7Q-2 -10 2 -9" stroke="#dafff0" opacity=".65" fill="none" stroke-linecap="round"/></g>`
-}).join('');
-
+const eye51=
+'<g class="lid51" stroke="#376960" stroke-width="1.45" stroke-linejoin="round"><path d="M125 52 C126 41 137 42 142 48 Q145 56 140 64 Q130 61 125 52Z" fill="'+lidSkin+'"/><path d="M140 49 Q149 41 157 45 Q163 49 160 58 Q156 64 149 63 Q144 59 142 49Z" fill="'+lidSkin+'"/><path d="M125 51 Q134 49 142 60 M142 60 Q152 58 160 52" fill="none" stroke="#305f57" stroke-width="2.35" stroke-linecap="round"/><path d="M127 45Q134 42 140 49 M145 47 Q151 43 156 46" fill="none" stroke="#d0f2e7" opacity=".6"/></g>';
 return tube('M82 151 Q89 180 108 211 M92 150 Q111 184 146 207',11)+toe(108,218,-1)+toe(146,214,1)+skin(87,149,16,13)
 +tube('M110 111Q120 100 133 79 M103 115 Q67 141 34 135 M119 115 Q154 118 188 103',10)+skin(32,135,11,8)
 +cloth('M75 143Q88 126 88 115L110 103 137 108 135 121 120 122 102 154Q85 153 75 143Z')+collar(110,110)
@@ -1991,6 +2007,7 @@ $('standardSquidLayer').insertAdjacentHTML('beforeend','<g id="sit45">'+seated45
 let hero=$('hero'),base=hero.innerHTML,old=setFace;
 setFace=m=>{old(m);hero.innerHTML=base;hero.removeAttribute('transform');if(m==='normal')return;
 hero.insertAdjacentHTML('beforeend','<g transform="translate(83 4) scale(.215)">'+expression(m==='happy'?'grin':'puff')+'</g>');
+if(m==='airborne'){hero.innerHTML=tube('M112 153Q124 186 82 201M125 154Q151 178 142 208M118 118L85 159M130 117L177 47M122 113L121 80',10)+toe(82,208,-1)+toe(142,215,1)+grip(177,47)+skin(120,153,16,13)+coat(121,115,120,142)+head(120,65,'gasp',-1,-8,.22);return}
 if(m==='blow'){hero.innerHTML=exhale();hero.querySelector('.strain45').animate([{transform:'translate(-2px,1px)'},{transform:'translate(3px,-1px)'},{transform:'none'}],{duration:235})}
 };
 let trigger=triggerPose;
@@ -2000,7 +2017,7 @@ layer.getAnimations().forEach(a=>a.cancel());
 if(i===5){orbit6(layer,n);return}if(i===2){let pivot=layer.querySelector('.swivel');pivot.style.transformOrigin='119px 114px';pivot.animate([{transform:'rotate('+(-dir*17)+'deg)'},{transform:'rotate('+dir*5+'deg)'},{transform:'rotate(0deg)'}],{duration:230,easing:'ease-out'});return}
 part.style.transformOrigin='120px 210px';
 if(i===1||i===3)return;
-part.animate([{transform:i===6&&n===4?'translateY(-44px) scale(.8,1.6)':i===5?'translateX('+dir*16+'px) rotate('+dir*8+'deg)':'scale(.95,1.04)'},{transform:'scale(1.045,.96)'},{transform:'none'}],{duration:245,easing:'ease-out'})}
+part.animate([{transform:i===6&&n===4?'translateY(-44px) scale(.88,1.19)':i===5?'translateX('+dir*16+'px) rotate('+dir*8+'deg)':'scale(.95,1.04)'},{transform:'scale(1.045,.96)'},{transform:'none'}],{duration:245,easing:'ease-out'})}
 })();
 </script><style>
 .bg-buildings{bottom:31%;padding:0;opacity:.94;filter:drop-shadow(1px 4px 3px #18435350)}
@@ -2051,7 +2068,7 @@ bg.insertAdjacentHTML('beforebegin','<svg id="reef" viewBox="0 0 1200 540" prese
 let spin=$('poseSpinBlurLayer'),body=spin.innerHTML;
 spin.innerHTML='<g class="rotor echo">'+body+'</g><g class="rotor">'+body+'</g>'+[61,79,133,152,203].map((y,i)=>'<ellipse class="wind" cx="120" cy="'+y+'" rx="'+[76,67,52,57,40][i]+'" ry="9" fill="none" stroke="#d5ffff" stroke-width="2.5" opacity=".8" style="animation-delay:-'+i*32+'ms"/>').join('');
 let stage=$('squidStage'),bubble=$('giantBubble'),prev=triggerPose;
-function size(){let w=stage.offsetWidth,world=$('gameWorld'),reach=w*.302; bubble.style.setProperty('--reach',reach+'px');bubble.style.setProperty('--mouth',w*.6875+'px');bubble.style.setProperty('--bubble-size',Math.max(32,Math.min(world.clientHeight*.41,(world.clientWidth*.5-reach-14)/1.6))+'px')}
+function size(){let w=stage.offsetWidth,world=$('gameWorld'),reach=w*.302; bubble.style.setProperty('--reach',reach+'px');bubble.style.setProperty('--mouth',w*.6875+'px');bubble.style.setProperty('--bubble-size',Math.max(32,Math.min(world.clientHeight*.51,(world.clientWidth*.5-reach-14)/1.6))+'px')}
 let bubbleResize=new ResizeObserver(size);bubbleResize.observe(stage);bubbleResize.observe($('gameWorld'));size();
 triggerPose=(i,n)=>{prev(i,n);if(i===7){let hero=$('hero');hero.querySelector('.air5')?.animate([{opacity:1},{opacity:0}],{duration:240,fill:'forwards'});bubble.animate([{filter:'brightness(1.3)'},{filter:'brightness(1)'}],{duration:220})}}
 })();
@@ -2059,7 +2076,7 @@ triggerPose=(i,n)=>{prev(i,n);if(i===7){let hero=$('hero');hero.querySelector('.
 <style>
 #sit45,.pose-sit-splat #hero{display:none}.pose-sit-splat #sit45{display:block}
 #squidStage.pose-sit-splat{transform-origin:50% 90%;animation:drop45 .46s ease-in forwards}
-@keyframes drop45{from{transform:translateY(-22vh)}70%{transform:scale(1.09,.83)}to{transform:none}}
+@keyframes drop45{from{transform:translate(8vw,-22vh)}70%{transform:translateX(8vw) scale(1.09,.83)}to{transform:translateX(8vw)}}
 #squidStage.r4-step-2{--run:calc(50vw + var(--stage) * .55)}
 #squidStage.r4-step-3{--run:28vw}
 #squidStage.r4-step-4{--run:14vw}
@@ -2087,6 +2104,14 @@ function prepare46(){
  for(let [i,r] of ROUNDS.entries()){
  if(i===7){r.target=d===1?17:21;r.time=d===1?8:8.4;r.keys=Array.from({length:r.target},(_,k)=>k&&k<r.target-1&&(k%(d===1?4:3)===0||d===2&&k%6===4)?pick():'Space');continue}
  const n=r.keys.length+d*2;r.keys=[];
+ if(i===3){
+ // Keep the two sprints legible even with shuffled obstacles.
+ const half=n/2,roll=()=>Math.random()<.5?'ArrowUp':'ArrowDown';
+ for(const dir of ['ArrowRight','ArrowLeft']){
+ const turn=roll(),other=turn==='ArrowUp'?'ArrowDown':'ArrowUp';
+ r.keys.push(dir,turn,dir,...(d===2?[other]:[]),dir)
+ }
+ r.time=1.15+n*(d===1?.68:.46);continue}
  if(d===2&&[1,5,6].includes(i)){
  const wheel=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'];let x=Math.floor(Math.random()*4),dir=Math.random()<.5?-1:1;
  for(let j=0;j<n;j++){if(j===3||j===6)dir=-dir;r.keys.push(wheel[x]);x=(x+dir+4)%4}continue}
@@ -2264,5 +2289,46 @@ document.querySelector('#reef').insertAdjacentHTML('afterbegin',`<g fill="#14559
 `+[36,83,317,789,1094,1150].map((x,i)=>'<path transform="translate('+x+' 351) scale('+(0.5+i%3*.25)+')" d="M-32 4Q-23 -12 -26 -60Q-38 -65 -31 -78Q-6 -90 19 -78Q25 -65 15 -61Q6 -21 29 5Z"/>').join('')+'</g>');
 document.querySelector('#reef').insertAdjacentHTML('beforeend','<g fill="none" stroke="#fffbe0" stroke-width="3" opacity=".5" stroke-linecap="round">'+Array.from({length:24},(_,i)=>'<path transform="translate('+((i*317)%1200)+' '+(390+i*41%148)+')" d="M0 0q20 -6 37 -2t31 0"/>').join('')+'</g>')
 </script>
-</body>
+<style>
+.b0:not(:only-child){animation:hold9 .094s steps(1,end) both}
+.b1{animation:follow9 .094s steps(1,end) both}
+@keyframes hold9{to{opacity:0}}@keyframes follow9{from{opacity:0}to{opacity:1}}
+#squidStage.pose-win-float{animation:carry9 2s ease-in-out both}
+@keyframes carry9{0%{transform:translate(0,0)}40%{transform:translate(4vw,-22vh) rotate(12deg)}78%{transform:translate(8vw,-32vh) rotate(-6deg)}100%{transform:translate(8vw,-22vh)}}
+#squidStage.pose-sit-splat{transform:translateX(8vw)}
+#squidStage.pose-proud{transform:translateX(8vw)}
+#friendsGroup:has(.cheering){animation:duck9 .55s ease-out}
+@keyframes duck9{35%{transform:translateY(1vh) scaleY(.87)}}
+</style><style>
+.wake10{position:absolute;inset:0;opacity:0;pointer-events:none}
+#squidStage[data-out10="0"] .wake10{transform:scaleX(-1)}
+.wake10 i{position:absolute;height:.53%;border-radius:100%;background:linear-gradient(90deg,transparent,#e3ffff)}
+.wake10 b{position:absolute;width:3%;aspect-ratio:1;border-radius:50%;box-shadow:inset 1px 1px white,inset -1px -1px #c6faff;background:#b0f8ff4d}
+#sequenceBox .is-current{background:linear-gradient(#fff4b0,#ffc45b);color:#54351e;box-shadow:0 4px #81542d,0 0 14px #ffed8f88,inset 0 2px #fff9}
+#sequenceBox .is-done{background:linear-gradient(#9bebcd,#50b9a6);color:#104f50}
+#timerBar{transition:width .1s linear}
+.sea-rays{animation:drift10 9s ease-in-out infinite alternate}
+@keyframes drift10{to{transform:skewX(-5deg) scaleX(1.13);opacity:.73}}
+.sand10{position:absolute;left:0;bottom:0;width:100%;height:29%;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.sea-rays{animation:none}}
+</style><script>
+function miss10(){
+ updateHud();
+ const cue=roundIndex===7?getEl('next46'):document.querySelector('#sequenceBox .is-current');
+ cue?.animate([{background:'#ff9088',color:'#652231',translate:'-3px'},{translate:'3px'},{translate:'0px'}],{duration:320});
+}
+function flow10(n,total){
+ if(!active46||combo%5||n>=total)return;
+ const extra=active46===1?250:150;
+ roundEndMs+=extra;
+ showJudge('+'+(extra/1000).toFixed(2)+' s','#acffda');
+ getEl('timerBar').animate([{filter:'brightness(1.8)'},{filter:'none'}],{duration:390});
+}
+getEl('squidStage').insertAdjacentHTML('beforeend','<div class="wake10" aria-hidden="true">'+Array.from({length:6},(_,i)=>'<i style="right:'+(61+i%3*5)+'%;top:'+(31+i*10)+'%;width:'+(21+i%3*11)+'%"></i><b style="right:'+(78+i%3*9)+'%;top:'+(36+i*9)+'%"></b>').join('')+'</div>');
+document.querySelector('.sand-floor').insertAdjacentHTML('beforeend',`<svg class="sand10" viewBox="0 0 1000 70" preserveAspectRatio="none" aria-hidden="true"><defs>
+<linearGradient id="shell10" x2=".2" y2="1"><stop stop-color="#fff4df"/><stop offset="1" stop-color="#eb8465"/></linearGradient>
+<g id="fan10"><ellipse cy="7" rx="16" ry="3" fill="#93664e" opacity=".24"/><path d="M-5 7Q-23 -4 -13 -7Q-9 -15 -4 -11Q1 -17 6 -11Q14 -13 14 -6Q21 -2 5 7Z" fill="url(#shell10)" stroke="#be795a"/><path d="M-13 -7L-3 6M-4 -11L-1 6M6 -11L1 6M14 -6L3 6" stroke="#fff8e2" fill="none"/></g></defs>
+<use href="#fan10" transform="translate(735 38) rotate(-10)"/><use href="#fan10" transform="translate(716 44) scale(.57) rotate(16)"/>
+<g transform="translate(395 46) rotate(-17)"><ellipse cy="5" rx="22" ry="4" fill="#9d653f" opacity=".22"/><path d="M-6 -3 Q1 -25 5 -4 Q34 -5 9 3 Q22 19 0 7 Q-21 19 -9 3 Q-33 -7 -6 -3" fill="#f68a66" stroke="#c87951"/><path d="M-13 -1L-2 1L0 -9M12 -1L3 1L8 7M-2 3L-8 7" stroke="#ffe6b9" stroke-width="2" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/></g></svg>`);
+</script></body>
 </html>
