@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+  <script>document.documentElement.classList.add('booting16');</script>
+  <style>
+  html.booting16,html.booting16 body{background:linear-gradient(160deg,#246d86,#19578a)!important}
+  html.booting16 #gameWorld{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+  html.booting16 body:after{content:"";position:fixed;top:50%;left:50%;width:30px;height:30px;border:3px solid #c8fff64d;border-top-color:#e6fff7;border-radius:50%;animation:load16 .85s linear infinite,show16 .15s .18s both;pointer-events:none}
+  @keyframes load16{to{transform:translate(-50%,-50%) rotate(360deg)}from{transform:translate(-50%,-50%) rotate(0)}}
+  @keyframes show16{from{opacity:0}to{opacity:1}}
+  </style>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Squidward's Bubble Techniques</title>
@@ -1549,6 +1557,12 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
       if (s) s.textContent = String(score);getEl("comboNum").textContent=combo>1?"×"+combo:"–";
     }
 
+    function instructionIcon16(key) {
+      const angle={ArrowRight:0,ArrowDown:90,ArrowLeft:180,ArrowUp:270}[key];
+      const done=key==='done';
+      if(!done&&angle===undefined)return '';
+      return '<svg class="instruction-icon16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="rotate('+(done?0:angle)+' 12 12)" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="'+(done?'M5 12.5l4.5 4.5L19 7':'M3.5 12h16.5m-7-7L20 12l-7 7')+'"/></g></svg>';
+    }
     function renderSequence() {
       var box = getEl("sequenceBox");
       if (!box) return;
@@ -1559,12 +1573,15 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
         pill.className = "key-pill";
         if (i < keyIndex) {
           pill.classList.add("is-done");
-          pill.textContent = "✓";
+          pill.innerHTML = instructionIcon16("done");
+          pill.setAttribute("aria-label", word46("完成","Done"));
         } else if (i === keyIndex) {
           pill.classList.add("is-current");
-          pill.textContent = ARROW_ICON[round.keys[i]];
+          pill.innerHTML = instructionIcon16(round.keys[i]);
+          pill.setAttribute("aria-label", ARROW_ICON[round.keys[i]]);
         } else {
-          pill.textContent = ARROW_ICON[round.keys[i]];
+          pill.innerHTML = instructionIcon16(round.keys[i]);
+          pill.setAttribute("aria-label", ARROW_ICON[round.keys[i]]);
         }
         if(active46&&i>0&&i%3===0)pill.style.marginLeft='.65vw';
         if(active46===2&&[2,5].includes(roundIndex)&&i>=keyIndex&&i%3===2)pill.classList.add('memory11');
@@ -2190,7 +2207,7 @@ let labels=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEX
 while(walker.nextNode()){let t=walker.currentNode,z=t.data.trim();if(Object.hasOwn(pairs,z)&&t.parentNode.id!=='panelTitle')labels.push([t,z,t.parentNode.closest('h1')&&z==='吹泡泡'?'Bubble Tricks':pairs[z]])}
 let attrs=[];document.querySelectorAll('[aria-label],[title]').forEach(el=>{for(let k of ['aria-label','title']){let z=el.getAttribute(k);if(pairs[z])attrs.push([el,k,z])}});
 for(let id of ['startBtn','winReplayBtn','failReplayBtn']){let box=document.createElement('div');box.className='diff46';getEl(id).before(box);for(let i=0;i<3;i++){let b=document.createElement('button');box.append(b);b.onclick=()=>{level46=i;writeSave('_difficulty46',i);sync46()}}}
-function mash46(){let r=ROUNDS[7],k=r.keys[mashCount]||'Space';document.querySelector('.mash-label').innerHTML=word46('下一步 ','Next ')+'<b id="next46">'+(k==='Space'?word46('吹泡泡','Blow / Space'):ARROW_ICON[k])+'</b>　<span id="mashCount">'+mashCount+'</span> / '+r.target}
+function mash46(){let r=ROUNDS[7],k=r.keys[mashCount]||'Space';document.querySelector('.mash-label').innerHTML=word46('下一步 ','Next ')+'<b id="next46">'+(k==='Space'?word46('吹泡泡','Blow / Space'):instructionIcon16(k))+'</b>　<span id="mashCount">'+mashCount+'</span> / '+r.target}
 function quote46(){if(active46&&roundIndex===7)return word46('穩定換氣 · 每連續 5 鍵 +60','Keep pace · 5 in rhythm +60');return (active46===2&&[2,5].includes(roundIndex)?word46('記住第 3、6 鍵 · ','Remember 3 & 6 · '):'')+word46('第 '+(roundIndex+1)+' 關：'+ROUNDS[roundIndex].title,'Stage '+(roundIndex+1)+' · '+names46[roundIndex])}
 function sync46(){
  document.documentElement.lang=zh46?'zh-Hant':'en';document.title=word46("章魚哥的泡泡特技","Squidward's Bubble Techniques");lang.textContent=word46('EN','中文');
@@ -2502,5 +2519,24 @@ document.querySelectorAll('.bg-buildings svg').forEach((e,i)=>{
 #squidStage .rotor.echo{filter:none;opacity:.21}
 .dpad button,#gameArea button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media(max-height:420px){#optionsPanel .modal{padding:10px 16px}#recordList{line-height:1.6}#winDetail{font-size:3vh}#sequenceBox .key-pill{max-width:7vw}}
-</style></body>
+</style><style>
+#sequenceBox{gap:clamp(4px,1.15vh,8px)}
+#sequenceBox .key-pill{flex-shrink:0;display:grid;place-items:center;box-sizing:border-box;transform-origin:center;line-height:1}
+#sequenceBox .instruction-icon16{display:block;width:82%;height:82%;overflow:visible;filter:drop-shadow(0 1px 0 #0c41502e)}
+#sequenceBox .is-current .instruction-icon16{filter:none;width:85%;height:85%}
+#sequenceBox .is-done .instruction-icon16{width:74%;height:74%;filter:none}
+#sequenceBox.veil11 .memory11 .instruction-icon16{visibility:hidden}
+#sequenceBox.veil11 .memory11:after{font-size:clamp(18px,5vh,28px);font-weight:850}
+#next46:has(.instruction-icon16){display:inline-grid;place-items:center;vertical-align:middle;width:1.65em;height:1.38em;padding:0}
+#next46 .instruction-icon16{width:1.18em;height:1.18em;display:block}
+</style>
+<style>
+.dpad .btn-dir .instruction-icon16{display:block;width:66%;height:66%;flex:none;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 0 #103c5066)}
+.dpad .btn-dir:active .instruction-icon16,.dpad .btn-dir.btn-active .instruction-icon16{filter:none}
+</style>
+<script>
+for(const dir of ['Up','Left','Down','Right'])document.getElementById('btn'+dir).innerHTML=instructionIcon16('Arrow'+dir);
+document.documentElement.classList.remove('booting16');
+</script>
+</body>
 </html>
