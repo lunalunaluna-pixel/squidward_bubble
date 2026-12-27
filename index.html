@@ -1828,6 +1828,7 @@ footer{position:absolute;inset:auto 0 max(10px,env(safe-area-inset-bottom));heig
  if(gap>=110&&gap<=(active46===1?490:340)){score+=35;showJudge(word46('節奏 +35','BEAT +35'),'#b6ffea')}}
  }
         keyIndex++;
+        if(!zh46 && roundIndex===6)getEl("quoteText").textContent=quote46();
         flow10(keyIndex,round.keys.length);
         renderSequence();
         updateHud();
@@ -2174,7 +2175,7 @@ triggerPose=(i,n)=>{prev(i,n);if(i===7){let hero=$('hero');hero.querySelector('.
 </style>
 <script>
 var zh46=readSave('_lang46',/^zh/i.test(navigator.language)?'zh':'en')==='zh',level46=+readSave('_difficulty46',0)||0,active46=level46;
-const base46=JSON.parse(JSON.stringify(ROUNDS)),names46=['Kick up!','Spin!','Shake your head','Dash out and back!','Brake with your right foot','Swing in a circle','Twist and stretch','Blow a giant bubble!'],word46=(z,e)=>zh46?z:e,rank46=i=>i?'_records'+i:'_records';
+const base46=JSON.parse(JSON.stringify(ROUNDS)),names46=["First I do this.", "Spin around, stop!", "Double-take three times.", "And here we go\u2026 pelvic thrust! Whoo! Whoo!", "Oh, stop on your right foot. Don\u2019t forget it!", "Then bring it around town.", "And a little of this, a little of that\u2026", "AAAAAAAH!"],word46=(z,e)=>zh46?z:e,rank46=i=>i?'_records'+i:'_records';
 var session15;
 function prepare46(){
  session15={sync:0,chain:0,best:0,recall:0,failed:false,breath:0,clean:0,at:0};
@@ -2208,7 +2209,15 @@ while(walker.nextNode()){let t=walker.currentNode,z=t.data.trim();if(Object.hasO
 let attrs=[];document.querySelectorAll('[aria-label],[title]').forEach(el=>{for(let k of ['aria-label','title']){let z=el.getAttribute(k);if(pairs[z])attrs.push([el,k,z])}});
 for(let id of ['startBtn','winReplayBtn','failReplayBtn']){let box=document.createElement('div');box.className='diff46';getEl(id).before(box);for(let i=0;i<3;i++){let b=document.createElement('button');box.append(b);b.onclick=()=>{level46=i;writeSave('_difficulty46',i);sync46()}}}
 function mash46(){let r=ROUNDS[7],k=r.keys[mashCount]||'Space';document.querySelector('.mash-label').innerHTML=word46('下一步 ','Next ')+'<b id="next46">'+(k==='Space'?word46('吹泡泡','Blow / Space'):instructionIcon16(k))+'</b>　<span id="mashCount">'+mashCount+'</span> / '+r.target}
-function quote46(){if(active46&&roundIndex===7)return word46('穩定換氣 · 每連續 5 鍵 +60','Keep pace · 5 in rhythm +60');return (active46===2&&[2,5].includes(roundIndex)?word46('記住第 3、6 鍵 · ','Remember 3 & 6 · '):'')+word46('第 '+(roundIndex+1)+' 關：'+ROUNDS[roundIndex].title,'Stage '+(roundIndex+1)+' · '+names46[roundIndex])}
+function quote46(){
+ if(!zh46){
+   if(roundIndex===7)return names46[7]+(active46?' · Keep pace · 5 in rhythm +60':'');
+   const tip=active46===2&&[2,5].includes(roundIndex)?'Remember 3 & 6 · ':'';
+   if(roundIndex===6 && keyIndex>=Math.ceil(ROUNDS[6].keys.length/2))
+     return 'A little of this, this, that, that, that, that, that, then…';
+   return tip+names46[roundIndex];
+ }
+ if(active46&&roundIndex===7)return word46('穩定換氣 · 每連續 5 鍵 +60','Keep pace · 5 in rhythm +60');return (active46===2&&[2,5].includes(roundIndex)?word46('記住第 3、6 鍵 · ','Remember 3 & 6 · '):'')+word46('第 '+(roundIndex+1)+' 關：'+ROUNDS[roundIndex].title,'Stage '+(roundIndex+1)+' · '+names46[roundIndex])}
 function sync46(){
  document.documentElement.lang=zh46?'zh-Hant':'en';document.title=word46("章魚哥的泡泡特技","Squidward's Bubble Techniques");lang.textContent=word46('EN','中文');
  labels.forEach(([t,z,e])=>t.data=word46(z,e)+' ');
